@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>تحدي طالبات مدرسة المعرفة الثانوية</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f9;
+            text-align: center;
+            padding: 20px;
+        }
+        .container {
+            background-color: white;
+            max-width: 600px;
+            margin: auto;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h1 { color: #2c3e50; }
+        .instructor { font-weight: bold; color: #555; margin-bottom: 20px; }
+        input[type="text"] {
+            padding: 10px;
+            width: 80%;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            margin-bottom: 20px;
+        }
+        .question {
+            color: red;
+            font-size: 1.4em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .choices {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            display: none;
+        }
+        button.choice-btn {
+            color: blue;
+            background-color: #eef2ff;
+            border: 2px solid blue;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: 0.3s;
+        }
+        button.choice-btn:hover {
+            background-color: blue;
+            color: white;
+        }
+        #feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+            font-weight: bold;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .encouragement { color: #8e44ad; font-style: italic; margin-top: 10px; }
+        #final-screen { display: none; }
+        .start-btn {
+            background-color: #27ae60;
+            color: white;
+            padding: 10px 25px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="welcome-screen">
+        <h1>تحدي طالبات مدرسة المعرفة الثانوية</h1>
+        <p class="instructor">إعداد: أ. سوزان كليب</p>
+        <p>أهلاً بكِ يا بطلة اللغة العربية! ادخلي اسمكِ لنبدأ التحدي:</p>
+        <input type="text" id="student-name" placeholder="اكتبي اسمكِ هنا...">
+        <br>
+        <button class="start-btn" onclick="startGame()">ابدئي التحدي</button>
+    </div>
+
+    <div id="game-area">
+        <div id="q-text" class="question"></div>
+        <div id="q-choices" class="choices"></div>
+        <div id="feedback"></div>
+        <div id="encourage-msg" class="encouragement"></div>
+    </div>
+
+    <div id="final-screen">
+        <h2 id="result-msg"></h2>
+        <p id="final-score"></p>
+        <button class="start-btn" onclick="location.reload()">إعادة التحدي</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            q: "حضَرت الطالبة (الـ 9) إلى المدرسة. كيف نكتب العدد ترتيبياً؟",
+            options: ["التاسعة", "التاسع", "تسعة"],
+            answer: 0,
+            hint: "تذكري أن العدد الترتيبي يطابق المعدود دائماً في التذكير والتأنيث."
+        },
+        {
+            q: "قرأتُ الصفحة (الـ 14) من الرواية. الصياغة الصحيحة هي:",
+            options: ["الرابعة عشرة", "الرابع عشر", "أربع عشرة"],
+            answer: 0,
+            hint: "في الأعداد المركبة، يطابق الجزءان (الصدر والعجز) المعدود في التذكير والتأنيث."
+        },
+        {
+            q: "نحن الآن في اليوم (الـ 21) من الشهر. اللفظ الصحيح هو:",
+            options: ["الحادي والعشرين", "الواحد والعشرين", "الحادية والعشرين"],
+            answer: 0,
+            hint: "في العدد المعطوف، الجزء الأول (العدد الترتيبي) يطابق المعدود (اليوم - مذكر)."
+        },
+        {
+            q: "في الحديقة (من 3 إلى 9) شجيرات. الكلمة المناسبة من كنايات العدد هي:",
+            options: ["بضعُ شجيرات", "بضعةُ شجيرات", "نيفٌ"],
+            answer: 0,
+            hint: "كلمة 'بضع' تخالف المعدود في التذكير والتأنيث (مثل الأعداد 3-9)؛ وشجيرات مفردها شجيرة (مؤنث)."
+        },
+        {
+            q: "نجح في المسابقة ثلاثون طالباً و.... (بمعنى زاد عليهم من 1 إلى 9):",
+            options: ["ونيَفٌ", "ونيفةٌ", "وبضعةٌ"],
+            answer: 0,
+            hint: "كلمة 'نيف' تدل على العدد من 1 إلى 9 وتلزم صورة واحدة مع المذكر والمؤنث."
+        }
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+    let studentName = "";
+
+    function startGame() {
+        studentName = document.getElementById('student-name').value;
+        if (!studentName) { alert("لطفاً، ادخلي اسمكِ أولاً"); return; }
+        document.getElementById('welcome-screen').style.display = 'none';
+        document.getElementById('q-text').style.display = 'block';
+        document.getElementById('q-choices').style.display = 'flex';
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = questions[currentQ];
+        document.getElementById('q-text').innerText = q.q;
+        const choicesDiv = document.getElementById('q-choices');
+        choicesDiv.innerHTML = "";
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.className = 'choice-btn';
+            btn.onclick = () => checkAnswer(index);
+            choicesDiv.appendChild(btn);
+        });
+        document.getElementById('feedback').style.display = 'none';
+        document.getElementById('encourage-msg').innerText = "أنتِ ذكية ومتميزة، واصلي التركيز!";
+    }
+
+    function checkAnswer(idx) {
+        const q = questions[currentQ];
+        const feedbackDiv = document.getElementById('feedback');
+        feedbackDiv.style.display = 'block';
+
+        if (idx === q.answer) {
+            score++;
+            feedbackDiv.innerText = "إجابة رائعة وصحيحة! أحسنتِ يا بطلة.";
+            feedbackDiv.className = "success";
+        } else {
+            feedbackDiv.innerText = "للأسف الإجابة غير دقيقة. التوضيح: " + q.hint;
+            feedbackDiv.className = "error";
+        }
+
+        setTimeout(() => {
+            currentQ++;
+            if (currentQ < questions.length) {
+                showQuestion();
+            } else {
+                showResult();
+            }
+        }, 3500);
+    }
+
+    function showResult() {
+        document.getElementById('game-area').style.display = 'none';
+        const finalScreen = document.getElementById('final-screen');
+        finalScreen.style.display = 'block';
+        
+        let msg = "";
+        if (score === questions.length) msg = `مذهلة يا ${studentName}! أنتِ ملكة النحو بلا منازع.`;
+        else if (score >= 3) msg = `مجهود رائع يا ${studentName}، لديكِ مهارات لغوية قوية.`;
+        else msg = `محاولة جيدة يا ${studentName}، مراجعة بسيطة للمصادر ستجعلكِ تتألقين في المرة القادمة.`;
+
+        document.getElementById('result-msg').innerText = msg;
+        document.getElementById('final-score').innerText = `نتيجتكِ النهائية: ${score} من ${questions.length}`;
+    }
+</script>
+
+</body>
+</html>
